@@ -1,0 +1,66 @@
+POST http://localhost:8888/api/v1/auth/signup
+Content-Type: application/json
+
+{
+    "email": "adija@mail.com",
+    "username": "adijati1029",
+    "password": "12345678",
+    "confirmPassword": "12345678"
+}
+###
+POST http://localhost:8888/api/v1/auth/login
+Content-Type: application/json
+
+{
+    "identifier": "superadmin",
+    "password": "superadmin123"
+}
+###
+POST http://localhost:8888/api/v1/auth/change-password/71e90c56-5236-4258-9e7d-67250f83f484
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJTYWhhYmF0LUt1cmJhbiIsInN1YiI6IjcxZTkwYzU2LTUyMzYtNDI1OC05ZTdkLTY3MjUwZjgzZjQ4NCIsImV4cCI6MTc1ODI5MDg0OSwiaWF0IjoxNzU4MjkwMjQ5LCJ1c2VyX2lkIjoiNzFlOTBjNTYtNTIzNi00MjU4LTllN2QtNjcyNTBmODNmNDg0Iiwicm9sZSI6IlVTRVIifQ.abGZExa3CENPKK-W5qfQpov1tbqRkg4_SFmyQTVQ8qM
+Content-Type: application/json
+
+{
+    "old_password": "12345678",
+    "new_password": "11225123",
+    "confirm_password": "11225123"
+}
+
+###
+POST http://localhost:8888/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJEamF0aWZ5IC0gVGFzayBNYW5hZ2VtZW50Iiwic3ViIjoiNmJmMmU2OGEtMTc2OC00MzM5LTk3NDgtYWU2YTk1ODg5MDNlIiwiZXhwIjoxNzU4OTAzNTkwLCJpYXQiOjE3NTgyOTg3OTAsInVzZXJfaWQiOiI2YmYyZTY4YS0xNzY4LTQzMzktOTc0OC1hZTZhOTU4ODkwM2UiLCJyb2xlIjoiU1VQRVJfQURNSU4ifQ.jwMvjLIz1E1PWD9r2T44GN3IvGDJKcILaB2ETDtzt8c"
+}
+###
+GET http://localhost:8888/api/v1/auth/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJEamF0aWZ5IC0gVGFzayBNYW5hZ2VtZW50Iiwic3ViIjoiNmJmMmU2OGEtMTc2OC00MzM5LTk3NDgtYWU2YTk1ODg5MDNlIiwiZXhwIjoxNzU4MzAxMTI3LCJpYXQiOjE3NTgzMDA1MjcsInVzZXJfaWQiOiI2YmYyZTY4YS0xNzY4LTQzMzktOTc0OC1hZTZhOTU4ODkwM2UiLCJyb2xlIjoiU1VQRVJfQURNSU4ifQ.2BwqPZhLJJt6FqsYmKzOtBVG-J3Rkl_kvUqpmKoO4vo
+###
+GET http://localhost:8888/api/v1/users?username=js
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJEamF0aWZ5IC0gVGFzayBNYW5hZ2VtZW50Iiwic3ViIjoiNmJmMmU2OGEtMTc2OC00MzM5LTk3NDgtYWU2YTk1ODg5MDNlIiwiZXhwIjoxNzU4MzAxMTI3LCJpYXQiOjE3NTgzMDA1MjcsInVzZXJfaWQiOiI2YmYyZTY4YS0xNzY4LTQzMzktOTc0OC1hZTZhOTU4ODkwM2UiLCJyb2xlIjoiU1VQRVJfQURNSU4ifQ.2BwqPZhLJJt6FqsYmKzOtBVG-J3Rkl_kvUqpmKoO4vo
+###
+GET http://localhost:8888/api/v1/users/71e90c56-5236-4258-9e7d-67250f83f484
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJEamF0aWZ5IC0gVGFzayBNYW5hZ2VtZW50Iiwic3ViIjoiNmJmMmU2OGEtMTc2OC00MzM5LTk3NDgtYWU2YTk1ODg5MDNlIiwiZXhwIjoxNzU4MzAxMTI3LCJpYXQiOjE3NTgzMDA1MjcsInVzZXJfaWQiOiI2YmYyZTY4YS0xNzY4LTQzMzktOTc0OC1hZTZhOTU4ODkwM2UiLCJyb2xlIjoiU1VQRVJfQURNSU4ifQ.2BwqPZhLJJt6FqsYmKzOtBVG-J3Rkl_kvUqpmKoO4vo
+###
+POST http://localhost:8888/api/v1/auth/logout
+Content-Type: application/json
+
+{
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJTYWhhYmF0LUt1cmJhbiIsInN1YiI6IjZiZjJlNjhhLTE3NjgtNDMzOS05NzQ4LWFlNmE5NTg4OTAzZSIsImV4cCI6MTc1ODg5MTA3MSwiaWF0IjoxNzU4Mjg2MjcxLCJ1c2VyX2lkIjoiNmJmMmU2OGEtMTc2OC00MzM5LTk3NDgtYWU2YTk1ODg5MDNlIiwicm9sZSI6IlNVUEVSX0FETUlOIn0.uUyUl2b6mSXSPFmtgN0qKtdUDKUhCGpbf5ZmjU2BkvU"
+}
+
+
+# =====================USER====================== #
+###
+PUT http://localhost:8888/api/v1/users/71e90c56-5236-4258-9e7d-67250f83f484
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJTYWhhYmF0LUt1cmJhbiIsInN1YiI6IjcxZTkwYzU2LTUyMzYtNDI1OC05ZTdkLTY3MjUwZjgzZjQ4NCIsImV4cCI6MTc1ODI5NDY4MCwiaWF0IjoxNzU4Mjk0MDgwLCJ1c2VyX2lkIjoiNzFlOTBjNTYtNTIzNi00MjU4LTllN2QtNjcyNTBmODNmNDg0Iiwicm9sZSI6IlVTRVIifQ.S3Ee5jLh9c3Ol4j9pZem8T5uEcyQnj3EA34L8esWQvA
+Content-Type: application/json
+
+{
+    "name": "adi jati",
+    "industryType": "Technology",
+    "role": "Developer",
+    "country": "Indonesia",
+    "about": "Fullstack Developer strong focus on backend development"
+}
