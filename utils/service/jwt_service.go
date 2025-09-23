@@ -3,14 +3,16 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 	"github.com/wahyujatirestu/task-management-server/config"
+	userutils "github.com/wahyujatirestu/task-management-server/repository"
 	"github.com/wahyujatirestu/task-management-server/utils/model"
 	"github.com/wahyujatirestu/task-management-server/utils/repository"
-	userutils "github.com/wahyujatirestu/task-management-server/repository"
 )
 
 type JWTService interface {
@@ -52,44 +54,58 @@ func (s *jwtService) GenerateAccessToken(userID uuid.UUID, role string) (string,
 }
 
 func (s *jwtService) GenerateRefreshToken(ctx context.Context, userID uuid.UUID) (string, error) {
-	user, err := s.userRepo.FindByID(ctx, userID.String())
-	if err != nil || user == nil {
-		return "", errors.New("failed to get user for refresh token")
-	}
+    user, err := s.userRepo.FindByID(ctx, userID.String())
+    if err != nil || user == nil {
+        return "", errors.New("failed to get user for refresh token")
+    }
 
-	claims := &model.JWTPayloadClaim{
-		UserId: userID.String(),
-		Role:   user.SystemRole,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer:    s.cfg.AppName,
-			Subject:   userID.String(),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(7 * 24 * time.Hour)),
-		},
-	}
+    // try a few times if (rare) collision on unique token occurs
+    for attempt := 0; attempt < 5; attempt++ {
+        jti := uuid.NewString() // unique id for JWT (RegisteredClaims.ID)
+        claims := &model.JWTPayloadClaim{
+            UserId: userID.String(),
+            Role:   user.SystemRole,
+            RegisteredClaims: jwt.RegisteredClaims{
+                ID:        jti,
+                Issuer:    s.cfg.AppName,
+                Subject:   userID.String(),
+                IssuedAt:  jwt.NewNumericDate(time.Now()),
+                ExpiresAt: jwt.NewNumericDate(time.Now().Add(7 * 24 * time.Hour)),
+            },
+        }
 
-	token := jwt.NewWithClaims(s.cfg.JWTSigningMethod, claims)
-	tokenStr, err := token.SignedString(s.cfg.JWTSignatureKey)
-	if err != nil {
-		return "", err
-	}
+        token := jwt.NewWithClaims(s.cfg.JWTSigningMethod, claims)
+        tokenStr, err := token.SignedString(s.cfg.JWTSignatureKey)
+        if err != nil {
+            return "", err
+        }
 
-	rt := &model.RefreshToken{
-		ID:              uuid.New(),
-		UserID:          userID,
-		Token:           tokenStr,
-		Expires_At:      time.Now().Add(7 * 24 * time.Hour),
-		Revoked:         false,
-		Created_At:      time.Now(),
-		Updated_At:      time.Now(),
-	}
+        rt := &model.RefreshToken{
+            ID:         uuid.New(),
+            UserID:     userID,
+            Token:      tokenStr,
+            Expires_At: time.Now().Add(7 * 24 * time.Hour),
+            Revoked:    false,
+            Created_At: time.Now(),
+            Updated_At: time.Now(),
+        }
 
-	if err := s.refreshToken.Save(ctx, rt); err != nil {
-		return "", err
-	}
+        if err := s.refreshToken.Save(ctx, rt); err != nil {
+            // detect unique constraint violation and retry
+            if pqErr, ok := err.(*pq.Error); ok && pqErr.Code == "23505" {
+                // collision on unique token, try again
+                continue
+            }
+            fmt.Printf("[ERROR] Save refresh token failed: %v\n", err)
+            return "", fmt.Errorf("failed save refresh token: %w", err)
+        }
 
-	return tokenStr, nil
+        return tokenStr, nil
+    }
+
+    return "", fmt.Errorf("failed to generate unique refresh token after retries")
 }
+
 
 func (s *jwtService) ValidateRefreshToken(ctx context.Context, tokenStr string) (*model.JWTPayloadClaim, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &model.JWTPayloadClaim{}, func(t *jwt.Token) (interface{}, error) {

@@ -3,33 +3,40 @@ package main
 import (
 	"fmt"
 	"log"
+	"time"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/jmoiron/sqlx"
 	_ "github.com/lib/pq"
 
 	"github.com/wahyujatirestu/task-management-server/config"
 	"github.com/wahyujatirestu/task-management-server/controller"
+	"github.com/wahyujatirestu/task-management-server/middleware"
 	"github.com/wahyujatirestu/task-management-server/repository"
 	"github.com/wahyujatirestu/task-management-server/routes"
 	"github.com/wahyujatirestu/task-management-server/service"
-	"github.com/wahyujatirestu/task-management-server/middleware"
 
 	repo "github.com/wahyujatirestu/task-management-server/utils/repository"
 	serv "github.com/wahyujatirestu/task-management-server/utils/service"
 )
 
 type Server struct {
-	userRepo         repository.UserRepository
-	userProviderRepo repository.UserProviderRepository
-	jwtRepo          repo.RefreshTokenRepository
-	jwtSvc           serv.JWTService
-	oauth            service.OAuthVerifier
-	authService      service.AuthService
-	userService      service.UserService
-	db               *sqlx.DB        
-	engine           *gin.Engine
-	host             string
+	userRepo         	repository.UserRepository
+	userProviderRepo 	repository.UserProviderRepository
+	workspace 		 	repository.WorkspaceRepository
+	wsMemberRepo     	repository.WorkspaceMemberRepository
+	projectAccessRepo   repository.ProjectAccessRepository
+	jwtRepo          	repo.RefreshTokenRepository
+	jwtSvc           	serv.JWTService
+	oauth            	service.OAuthVerifier
+	authService      	service.AuthService
+	userService      	service.UserService
+	workspaceService 	service.WorkspaceService
+	db               	*sqlx.DB        
+	engine           	*gin.Engine
+	host             	string
+	cfg              	*config.Config
 }
 
 func NewServer() *Server {
@@ -54,11 +61,24 @@ func NewServer() *Server {
 	userRepo := repository.NewUserRepository(db)
 	jwtRepo := repo.NewRefreshTokenRepository(db)
 	userProviderRepo := repository.NewUserProviderRepository(db)
+	workspace := repository.NewWorkspaceRepository(db)
+	wsMember := repository.NewWorkspaceMemberRepository(db)
+	projectAccessRepo := repository.NewProjectAccessRepository(db)
 	jwtSvc := serv.NewJWTService(cfg, jwtRepo, userRepo)
 	authService := service.NewAuthService(userRepo, userProviderRepo, jwtSvc, oauthVerifier)
 	userService := service.NewUserService(userRepo, userProviderRepo)
+	workspaceService := service.NewWorkspaceService(workspace, wsMember, projectAccessRepo)
 
 	engine := gin.Default()
+
+	engine.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{"http://localhost:3000"}, // frontend
+		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
+		ExposeHeaders:    []string{"Content-Length"},
+		AllowCredentials: true,
+		MaxAge:           12 * time.Hour,
+	}))
 	host := fmt.Sprintf(":%s", cfg.ApiPort)
 
 	SeedInitialAdmin(userRepo)
@@ -66,14 +86,19 @@ func NewServer() *Server {
 	return &Server{
 		userRepo:         userRepo,
 		userProviderRepo: userProviderRepo,
+		workspace:        workspace,
+		wsMemberRepo:     wsMember,
+		projectAccessRepo: projectAccessRepo,
 		jwtRepo:          jwtRepo,
 		jwtSvc:           jwtSvc,
 		oauth:            oauthVerifier,
 		authService:      authService,
 		userService:      userService,
+		workspaceService: workspaceService,
 		db:               db,
 		engine:           engine,
 		host:             host,
+		cfg:              cfg,
 	}
 }
 
@@ -82,12 +107,14 @@ func (s *Server) SetupRoutes() {
 
 	authMw := middleware.NewAuthMiddleware(s.jwtSvc)
 
-	authController := controller.NewAuthController(s.authService, s.userService)
+	authController := controller.NewAuthController(s.authService, s.userService, s.cfg.OAuthConfig, s.jwtSvc)
 	userController := controller.NewUserController(s.userService)
+	workspaceController := controller.NewWorkspaceController(s.workspaceService)
 
-	routes.UserRoute(apiV1, userController, authMw)
-
+	
 	routes.AuthRoutes(apiV1, authMw, authController)
+	routes.UserRoute(apiV1, userController, authMw)	
+	routes.WorkspaceRoute(apiV1, authMw, workspaceController)
 }
 
 func (s *Server) Run() {

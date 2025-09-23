@@ -2,8 +2,8 @@ POST http://localhost:8888/api/v1/auth/signup
 Content-Type: application/json
 
 {
-    "email": "adija@mail.com",
-    "username": "adijati1029",
+    "email": "adija102@mail.com",
+    "username": "adija102",
     "password": "12345678",
     "confirmPassword": "12345678"
 }
@@ -12,8 +12,8 @@ POST http://localhost:8888/api/v1/auth/login
 Content-Type: application/json
 
 {
-    "identifier": "superadmin",
-    "password": "superadmin123"
+    "identifier": "alwinda",
+    "password": "admin1029"
 }
 ###
 POST http://localhost:8888/api/v1/auth/change-password/71e90c56-5236-4258-9e7d-67250f83f484
@@ -35,7 +35,7 @@ Content-Type: application/json
 }
 ###
 GET http://localhost:8888/api/v1/auth/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJEamF0aWZ5IC0gVGFzayBNYW5hZ2VtZW50Iiwic3ViIjoiNmJmMmU2OGEtMTc2OC00MzM5LTk3NDgtYWU2YTk1ODg5MDNlIiwiZXhwIjoxNzU4MzAxMTI3LCJpYXQiOjE3NTgzMDA1MjcsInVzZXJfaWQiOiI2YmYyZTY4YS0xNzY4LTQzMzktOTc0OC1hZTZhOTU4ODkwM2UiLCJyb2xlIjoiU1VQRVJfQURNSU4ifQ.2BwqPZhLJJt6FqsYmKzOtBVG-J3Rkl_kvUqpmKoO4vo
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJEamF0aWZ5IC0gVGFzayBNYW5hZ2VtZW50Iiwic3ViIjoiNjU5ODUyNmYtMTBjMy00N2UyLWFmNjQtNDEyYzE4ZjU1NTg5IiwiZXhwIjoxNzU4NDQ0Njg1LCJpYXQiOjE3NTg0NDQwODUsInVzZXJfaWQiOiI2NTk4NTI2Zi0xMGMzLTQ3ZTItYWY2NC00MTJjMThmNTU1ODkiLCJyb2xlIjoiVVNFUiJ9.3PHbYhAgAgZ17Sw52-61Z3D_2Jtgk1Lt0QySr-ZjPVk
 ###
 GET http://localhost:8888/api/v1/users?username=js
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJEamF0aWZ5IC0gVGFzayBNYW5hZ2VtZW50Iiwic3ViIjoiNmJmMmU2OGEtMTc2OC00MzM5LTk3NDgtYWU2YTk1ODg5MDNlIiwiZXhwIjoxNzU4MzAxMTI3LCJpYXQiOjE3NTgzMDA1MjcsInVzZXJfaWQiOiI2YmYyZTY4YS0xNzY4LTQzMzktOTc0OC1hZTZhOTU4ODkwM2UiLCJyb2xlIjoiU1VQRVJfQURNSU4ifQ.2BwqPZhLJJt6FqsYmKzOtBVG-J3Rkl_kvUqpmKoO4vo
@@ -63,4 +63,72 @@ Content-Type: application/json
     "role": "Developer",
     "country": "Indonesia",
     "about": "Fullstack Developer strong focus on backend development"
+}
+
+### Create Workspace
+POST http://localhost:5000/api/v1/workspaces
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "My Workspace",
+  "description": "This is my first workspace"
+}
+
+### Get All Workspaces
+GET http://localhost:5000/api/v1/workspaces?page=1&limit=10
+Authorization: Bearer {{token}}
+
+### Get Workspace By ID
+GET http://localhost:5000/api/v1/workspaces/{{workspaceId}}
+Authorization: Bearer {{token}}
+
+### Update Workspace
+PUT http://localhost:5000/api/v1/workspaces/{{workspaceId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Updated Workspace",
+  "description": "Updated description"
+}
+
+### Delete Workspace
+DELETE http://localhost:5000/api/v1/workspaces/{{workspaceId}}
+Authorization: Bearer {{token}}
+
+### Reset Invite Code
+POST http://localhost:5000/api/v1/workspaces/{{workspaceId}}/reset-invite
+Authorization: Bearer {{token}}
+
+### Add Member
+POST http://localhost:5000/api/v1/workspaces/{{workspaceId}}/members
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": "some-user-id",
+  "accessLevel": "MEMBER"
+}
+
+### Remove Member
+DELETE http://localhost:5000/api/v1/workspaces/{{workspaceId}}/members/{{memberId}}
+Authorization: Bearer {{token}}
+
+### Update Member Access
+PUT http://localhost:5000/api/v1/workspaces/{{workspaceId}}/members/{{memberId}}/access
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "accessLevel": "ADMIN"
+}
+
+### Update Project Access
+PUT http://localhost:5000/api/v1/workspaces/{{workspaceId}}/members/{{memberId}}/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "projectIds": ["project-1", "project-2"]
 }

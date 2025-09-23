@@ -31,12 +31,12 @@ func NewRefreshTokenRepository(db *sqlx.DB) RefreshTokenRepository {
 
 func (r *refreshTokenRepository) Save(ctx context.Context, token *model.RefreshToken) error {
 	query := `
-		INSERT INTO refresh_tokens (
-			id, user_id, token, created_at, expires_at, revoked, revoked_at, replaced_by_token, updated_at
-		) VALUES (
-			:id, :user_id, :token, :created_at, :expires_at, :revoked, :revoked_at, :replaced_by_token, :updated_at
-		)
-	`
+        INSERT INTO refresh_tokens (
+            id, user_id, token, created_at, expires_at, revoked, updated_at
+        ) VALUES (
+            :id, :user_id, :token, :created_at, :expires_at, :revoked, :updated_at
+        )
+    `
 	_, err := r.db.NamedExecContext(ctx, query, token)
 	return err
 }

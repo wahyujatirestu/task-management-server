@@ -109,6 +109,7 @@ func (s *authService) Signup(ctx context.Context, req dto.SignupRequest) (*dto.A
 
 	// prepare model.User — note we set Password = hash (repo.Create uses it)
 	user := &model.User{
+		ID:                  uuid.NewString(),
 		Email:               email,
 		Username:            username,
 		Password:            hash,
@@ -211,6 +212,7 @@ func (s *authService) LoginOAuth(ctx context.Context, provider string, providerT
 
     var user *model.User
     if up != nil {
+        // user sudah pernah login dengan provider ini
         user, err = s.userRepo.FindByID(ctx, up.UserID)
         if err != nil {
             return nil, err
@@ -219,6 +221,7 @@ func (s *authService) LoginOAuth(ctx context.Context, provider string, providerT
             return nil, errors.New("linked user not found")
         }
     } else {
+        // coba cari user berdasarkan email kalau ada
         if info.Email != "" {
             user, err = s.userRepo.FindByEmail(ctx, info.Email)
             if err != nil {
@@ -227,11 +230,14 @@ func (s *authService) LoginOAuth(ctx context.Context, provider string, providerT
         }
 
         if user == nil {
+            // bikin user baru
+            newID := uuid.New().String()
             user = &model.User{
+                ID:                  newID,
                 Name:                &info.Name,
                 Email:               info.Email,
                 Username:            fmt.Sprintf("%s_%s", provider, info.ProviderID),
-                Password:            "", // OAuth-only for now
+                Password:            "", // kosong karena login via OAuth
                 SystemRole:          "USER",
                 OnboardingCompleted: false,
                 CreatedAt:           s.nowFunc(),
@@ -245,8 +251,9 @@ func (s *authService) LoginOAuth(ctx context.Context, provider string, providerT
             }
         }
 
-        // create mapping
+        // simpan mapping provider → user
         newUP := &model.UserProvider{
+            ID:         uuid.New().String(),
             UserID:     user.ID,
             Provider:   provider,
             ProviderID: info.ProviderID,
@@ -257,6 +264,7 @@ func (s *authService) LoginOAuth(ctx context.Context, provider string, providerT
             return nil, err
         }
     }
+	fmt.Printf("[DEBUG] user.ID=%s role=%s\n", user.ID, user.SystemRole)
 
     uid := uuid.MustParse(user.ID)
     accessToken, err := s.jwtSvc.GenerateAccessToken(uid, user.SystemRole)
@@ -270,7 +278,7 @@ func (s *authService) LoginOAuth(ctx context.Context, provider string, providerT
 
     return &dto.AuthResponse{
         ID:           user.ID,
-		Username:     user.Username,
+        Username:     user.Username,
         Email:        user.Email,
         SystemRole:   user.SystemRole,
         AccessToken:  accessToken,

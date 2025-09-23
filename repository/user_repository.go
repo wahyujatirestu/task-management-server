@@ -45,9 +45,9 @@ func NewUserRepository(db *sqlx.DB) UserRepository {
 // Create user baru
 func (r *userRepo) Create(ctx context.Context, user *model.User) error {
     query := `
-        INSERT INTO "User" (email, username, password, "onboardingCompleted")
-        VALUES (:email, :username, :password, false)
-        RETURNING id, "createdAt", "updatedAt", "systemRole"
+        INSERT INTO "User" (id, email, username, password, "onboardingCompleted", "createdAt", "updatedAt", "systemRole")
+        VALUES (:id, :email, :username, :password, :onboardingCompleted, :createdAt, :updatedAt, :systemRole)
+        RETURNING "id", "createdAt", "updatedAt", "systemRole"
     `
     stmt, err := r.db.PrepareNamedContext(ctx, query)
     if err != nil {
@@ -55,8 +55,10 @@ func (r *userRepo) Create(ctx context.Context, user *model.User) error {
     }
     defer stmt.Close()
 
-    return stmt.QueryRowxContext(ctx, user).Scan(&user.ID, &user.CreatedAt, &user.UpdatedAt, &user.SystemRole)
+    return stmt.QueryRowxContext(ctx, user).
+        Scan(&user.ID, &user.CreatedAt, &user.UpdatedAt, &user.SystemRole)
 }
+
 
 func (r *userRepo) CreateWithRole(ctx context.Context, user *model.User) error {
     query := `

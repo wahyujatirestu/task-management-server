@@ -1,11 +1,11 @@
 package middleware
 
 import (
-	"fmt"
+	// "fmt"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
+	// "github.com/google/uuid"
 	"github.com/wahyujatirestu/task-management-server/model"
 	"github.com/wahyujatirestu/task-management-server/utils/service"
 )
@@ -28,51 +28,49 @@ func NewAuthMiddleware(jwtService service.JWTService) AuthMiddleware {
 
 func (a *auhtMiddleware) RequireToken(roles ...string) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		var authHeader authHeader
-		if err := ctx.ShouldBindHeader(&authHeader); err != nil {
-			ctx.AbortWithStatusJSON(401, gin.H{"error": "Unauthorized"})
-			return 
-		}
+		// 1️⃣ Coba ambil dari cookie
+		token, _ := ctx.Cookie("access_token")
 
-		token :=  strings.Replace(authHeader.Authorization, "Bearer ", "", 1)
+		// 2️⃣ Kalau kosong, coba ambil dari header
 		if token == "" {
-			ctx.AbortWithStatusJSON(401, gin.H{"error": "Unauthorized"})
-			return 
+			authHeader := ctx.GetHeader("Authorization")
+			if strings.HasPrefix(authHeader, "Bearer ") {
+				token = strings.TrimPrefix(authHeader, "Bearer ")
+			}
 		}
 
-		tokenClaim, err := a.jwtService.ValidateAccessToken(token)
+		// 3️⃣ Kalau masih kosong → unauthorized
+		if token == "" {
+			ctx.AbortWithStatusJSON(401, gin.H{"error": "unauthorized: no token"})
+			return
+		}
+
+		// 4️⃣ Validasi token pakai JWTService
+		claims, err := a.jwtService.ValidateAccessToken(token)
 		if err != nil {
-			ctx.AbortWithStatusJSON(401, gin.H{"error": "Unauthorized"})
-			return 
+			ctx.AbortWithStatusJSON(401, gin.H{"error": "unauthorized: invalid token"})
+			return
 		}
 
-		userId, err := uuid.Parse(tokenClaim.UserId)
-		if err != nil {
-			ctx.AbortWithStatusJSON(401, gin.H{"error": "Unauthorized"})
-			return 
-		}
-		fmt.Printf("[DEBUG] tokenClaim: %+v\n", tokenClaim)
-
+		// 5️⃣ Simpan user ke context
 		ctx.Set("user", &model.User{
-			ID: userId.String(),
-			SystemRole: tokenClaim.Role,
+			ID:         claims.UserId,
+			SystemRole: claims.Role,
 		})
 
-		validRole := false
-		if len(roles) == 0 {
-			validRole = true
-		} else {
-			for _, role := range roles{
-				if role == tokenClaim.Role {
+		// 6️⃣ Role check
+		if len(roles) > 0 {
+			validRole := false
+			for _, role := range roles {
+				if role == claims.Role {
 					validRole = true
 					break
 				}
 			}
-		}
-
-		if !validRole {
-			ctx.AbortWithStatusJSON(403, gin.H{"error": "Forbidden: insufficient permissions"})
-			return 
+			if !validRole {
+				ctx.AbortWithStatusJSON(403, gin.H{"error": "forbidden: insufficient permissions"})
+				return
+			}
 		}
 
 		ctx.Next()

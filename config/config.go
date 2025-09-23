@@ -36,13 +36,22 @@ type EmailConfig struct {
 	AppBaseURL     string
 }
 
-
+type OAuthConfig struct {
+    GitHubClientID     string
+    GitHubClientSecret string
+    GitHubRedirectURL  string
+	FrontendURL        string
+	GoogleClientID     string
+    GoogleClientSecret string
+    GoogleRedirectURL  string
+}
 
 type Config struct {
 	DBConfig
 	ApiConfig
 	TokenConfig
 	EmailConfig
+	OAuthConfig
 }
 
 func (c *Config) ReadConfig() error {
@@ -67,6 +76,17 @@ func (c *Config) ReadConfig() error {
 		EmailSenderName: os.Getenv("EMAIL_SENDER_NAME"),
 		AppBaseURL:      os.Getenv("APP_BASE_URL"),
 	}
+
+	c.OAuthConfig = OAuthConfig{
+        GitHubClientID:     os.Getenv("GITHUB_CLIENT_ID"),
+        GitHubClientSecret: os.Getenv("GITHUB_CLIENT_SECRET"),
+        GitHubRedirectURL:  os.Getenv("GITHUB_REDIRECT_URL"),
+		FrontendURL: 		os.Getenv("FRONTEND_URL"),
+
+		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
+        GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+        GoogleRedirectURL:  os.Getenv("GOOGLE_REDIRECT_URL"),
+    }
 
 	if c.SendgridAPIKey == "" || c.EmailSender == "" {
 		return errors.New("Email config is empty")
